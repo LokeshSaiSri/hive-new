@@ -9,8 +9,8 @@ export type GatedDocument = {
   eyebrow: string;
   title: string;
   description: string;
-  /** Value sent to HubSpot (message field) as the requested document. */
-  hubspotLabel: string;
+  /** Sent with the download form as the requested document. */
+  requestLabel: string;
   /**
    * Name used in the CRM lead source (website:document:<this>). The CRM reads the programme from
    * this text (e.g. "pgp"), so name the programme in it. Defaults to the document id.
@@ -28,7 +28,7 @@ export const INTERIM_REPORT_FILE = cdnAsset("docs/Interim-Placement-Report-C2-Up
 
 /**
  * Direct PDF downloads that are gated behind the lead-capture form popup.
- * These reuse the same HubSpot form as the placement report.
+ * These reuse the same download form as the placement report.
  */
 export const gatedDocuments: GatedDocument[] = [
   {
@@ -37,7 +37,7 @@ export const gatedDocuments: GatedDocument[] = [
     eyebrow: "PGP Handbook",
     title: "Get the PGP handbook",
     description: "Share your details and we'll start the download immediately.",
-    hubspotLabel: "Handbook — PGP 4-Month Roadmap",
+    requestLabel: "Handbook — PGP 4-Month Roadmap",
   },
   {
     id: "ai-marketing-brochure",
@@ -45,7 +45,7 @@ export const gatedDocuments: GatedDocument[] = [
     eyebrow: "Fellowship Brochure",
     title: "Get the fellowship brochure",
     description: "Share your details and we'll start the download immediately.",
-    hubspotLabel: "Brochure — AI Marketing Fellowship",
+    requestLabel: "Brochure — AI Marketing Fellowship",
   },
   {
     id: "ug-brochure",
@@ -53,7 +53,7 @@ export const gatedDocuments: GatedDocument[] = [
     eyebrow: "UG Brochure",
     title: "Get the undergraduate brochure",
     description: "Share your details and we'll start the download immediately.",
-    hubspotLabel: "Brochure — Undergraduate Programme",
+    requestLabel: "Brochure — Undergraduate Programme",
   },
   {
     id: "salespreneur-report",
@@ -63,7 +63,7 @@ export const gatedDocuments: GatedDocument[] = [
     title: "Get the Interim placement report",
     description:
       "Share your details and we'll start the download — PGP Cohort 2, Interim Update 1 (October 2026).",
-    hubspotLabel: "Report — PGP Interim Placement",
+    requestLabel: "Report — PGP Interim Placement",
     crmSourceId: "pgp-interim-report",
     coverImage: cdnAsset("images/misc/salespreneur-cohort.jpg"),
   },

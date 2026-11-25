@@ -9,11 +9,17 @@ export const metadata: Metadata = buildPageMetadata({
   noIndex: true,
 });
 
-export default function PgpFormSubmittedPage() {
+export default async function PgpFormSubmittedPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ t?: string }>;
+}) {
+  const { t } = await searchParams;
   return (
     <FormSubmittedPage
       programme="PGP in Revenue, Tech and Entrepreneurship"
       applyHref="/#programmes"
+      campusToken={typeof t === "string" && t.length > 0 ? t : undefined}
     />
   );
 }

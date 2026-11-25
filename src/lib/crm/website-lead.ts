@@ -118,3 +118,34 @@ export async function forwardWebsiteLeadToCrm(
     return { ok: false, error: message };
   }
 }
+
+/** Campus picked on the PGP thank-you page → the lead created at submit time. */
+export async function sendLeadCampusToCrm(leadId: string, campus: string): Promise<TargetResult> {
+  const crmBase = process.env.CRM_BASE_URL?.replace(/\/+$/, "");
+  const apiKey = process.env.CRM_TRACK_API_KEY;
+  if (!crmBase || !apiKey) {
+    return { ok: false, error: "CRM is not configured" };
+  }
+
+  try {
+    const response = await fetch(`${crmBase}/api/leads/website/campus`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({ lead_id: leadId, campus }),
+      cache: "no-store",
+    });
+    if (!response.ok) {
+      const error = (await response.text()) || `CRM responded ${response.status}`;
+      console.error("CRM campus update failed:", error);
+      return { ok: false, status: response.status, error };
+    }
+    return { ok: true, status: response.status, id: leadId };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Could not reach CRM";
+    console.error("CRM campus update failed:", error);
+    return { ok: false, error: message };
+  }
+}

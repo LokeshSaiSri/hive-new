@@ -9,7 +9,7 @@ import { PlacementStatsCharts } from "@/components/ui/PlacementStatsCharts";
 import type { CourseMetaItem } from "@/data/coursePages/types";
 import type { ProgramSlug } from "@/data/programPages/types";
 import { submitLeadForm } from "@/lib/leads/submit";
-import { mapCourseApplicationFields } from "@/lib/hubspot/fields";
+import { mapCourseApplicationFields } from "@/lib/leads/form-fields";
 import { useAutoAdvance } from "@/lib/useAutoAdvance";
 import { easeHive } from "@/lib/motion";
 import { isValidEmail } from "@/lib/validateEmail";

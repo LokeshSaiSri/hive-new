@@ -1,58 +1,23 @@
 import { NextResponse } from "next/server";
 import {
-  getHubSpotPortalId,
-  getPlacementReportFormGuid,
-  getGatedDocumentFormGuid,
-} from "@/data/hubspot";
-import {
   PLACEMENT_REPORT_ACCESS_COOKIE,
   getPlacementReportEdition,
 } from "@/data/placementReportAccess";
 import { getGatedDocumentById, getGatedDocumentFileHref } from "@/data/gatedDocuments";
-import { buildHubSpotSubmissionContext, resolveHubSpotPageUri } from "@/lib/hubspot/context";
-import { submitToHubSpot, type HubSpotSubmissionField } from "@/lib/hubspot/submit";
-import {
-  forwardWebsiteLeadToCrm,
-  getCrmSessionIdFromRequest,
-  type TargetResult,
-} from "@/lib/crm/website-lead";
+import { forwardWebsiteLeadToCrm, getCrmSessionIdFromRequest } from "@/lib/crm/website-lead";
 import { getAttributionFromRequest } from "@/lib/crm/attribution-cookies";
-import {
-  getSubmitTargets,
-  shouldSubmitToCrm,
-  shouldSubmitToHubSpot,
-} from "@/lib/leads/submit-targets";
+import type { LeadFormField } from "@/lib/leads/fields";
+import { resolvePublicPageUri } from "@/lib/leads/page-uri";
 import { parseLeadFields } from "@/lib/tracking/parse-lead-fields";
-
-const HUBSPOT_UTK_COOKIE = /(?:^|;\s*)hubspotutk=([^;]*)/;
-
-function getClientIp(request: Request): string | undefined {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0]?.trim();
-  return request.headers.get("x-real-ip") ?? undefined;
-}
-
-function getHubspotUtkFromRequest(request: Request, bodyHutk?: string): string | undefined {
-  if (bodyHutk?.trim()) return bodyHutk.trim();
-  const cookieHeader = request.headers.get("cookie");
-  if (!cookieHeader) return undefined;
-  const match = cookieHeader.match(HUBSPOT_UTK_COOKIE);
-  return match?.[1] ? decodeURIComponent(match[1]) : undefined;
-}
 
 type SubmitBody = {
   edition?: string;
   document?: string;
-  fields?: HubSpotSubmissionField[];
+  fields?: LeadFormField[];
   pageUri?: string;
   pageName?: string;
-  hutk?: string;
   session_id?: string;
 };
-
-function skipped(reason: string): TargetResult {
-  return { ok: false, error: reason };
-}
 
 export async function POST(request: Request) {
   let body: SubmitBody;
@@ -77,68 +42,27 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Form fields are required" }, { status: 400 });
   }
 
-  const targets = getSubmitTargets();
-  const wantCrm = shouldSubmitToCrm(targets);
-  const wantHubSpot = shouldSubmitToHubSpot(targets);
-  const portalId = getHubSpotPortalId();
-  const formGuid = edition ? getPlacementReportFormGuid() : getGatedDocumentFormGuid();
+  const lead = parseLeadFields(body.fields);
+  const name = [lead.firstName, lead.lastName].filter(Boolean).join(" ");
+  const crm =
+    !name || !lead.phone
+      ? { ok: false, error: "Name and phone are required for CRM submission" }
+      : await forwardWebsiteLeadToCrm({
+            ...getAttributionFromRequest(request),
+            name,
+            phone: lead.phone,
+            email: lead.email ?? null,
+            course_id: null,
+            source: edition
+              ? `website:placement-report:${edition.id}`
+              : `website:document:${gatedDocument!.crmSourceId ?? gatedDocument!.id}`,
+            linkedin: null,
+            session_id:
+              body.session_id?.trim() || getCrmSessionIdFromRequest(request) || null,
+          });
+  if (!crm.ok) console.error("CRM lead submission failed for download:", crm.error);
 
-  let hubspot: TargetResult = skipped(
-    wantHubSpot ? "HubSpot not attempted" : "Skipped by SUBMIT_TARGETS",
-  );
-  let crm: TargetResult = skipped(
-    wantCrm ? "CRM not attempted" : "Skipped by SUBMIT_TARGETS",
-  );
-
-  if (wantHubSpot) {
-    if (!portalId || !formGuid) {
-      hubspot = { ok: false, status: 503, error: "Download form is not configured" };
-    } else {
-      try {
-        await submitToHubSpot({
-          portalId,
-          formGuid,
-          fields: body.fields,
-          context: buildHubSpotSubmissionContext({
-            pageUri: body.pageUri,
-            pageName: body.pageName,
-            hutk: getHubspotUtkFromRequest(request, body.hutk),
-            ipAddress: getClientIp(request),
-          }),
-        });
-        hubspot = { ok: true, status: 200 };
-      } catch (error) {
-        const message =
-          error instanceof Error ? error.message : "HubSpot submission failed";
-        console.error("HubSpot submission failed:", error);
-        hubspot = { ok: false, status: 502, error: message };
-      }
-    }
-  }
-
-  if (wantCrm) {
-    const lead = parseLeadFields(body.fields);
-    const name = [lead.firstName, lead.lastName].filter(Boolean).join(" ");
-    if (!name || !lead.phone) {
-      crm = { ok: false, error: "Name and phone are required for CRM submission" };
-    } else {
-      crm = await forwardWebsiteLeadToCrm({
-        ...getAttributionFromRequest(request),
-        name,
-        phone: lead.phone,
-        email: lead.email ?? null,
-        course_id: null,
-        source: edition
-          ? `website:placement-report:${edition.id}`
-          : `website:document:${gatedDocument!.crmSourceId ?? gatedDocument!.id}`,
-        linkedin: null,
-        session_id:
-          body.session_id?.trim() || getCrmSessionIdFromRequest(request) || null,
-      });
-    }
-  }
-
-  // Downloads should still succeed for the user even if one CRM/HubSpot side fails.
+  // Downloads still succeed for the visitor even if the CRM write fails.
   const downloadUrl = edition
     ? `/api/placement-report/download?edition=${encodeURIComponent(edition.id)}`
     : getGatedDocumentFileHref(gatedDocument!);
@@ -148,10 +72,8 @@ export async function POST(request: Request) {
     downloadUrl,
     editionId: edition?.id,
     documentId: gatedDocument?.id,
-    pageUri: resolveHubSpotPageUri(body.pageUri) ?? body.pageUri,
-    targets,
+    pageUri: resolvePublicPageUri(body.pageUri) ?? body.pageUri,
     crm,
-    hubspot,
   });
 
   if (edition) {

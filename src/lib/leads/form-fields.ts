@@ -1,5 +1,5 @@
-import { HUBSPOT_CONTACT_FIELDS } from "@/data/hubspot";
-import type { HubSpotSubmissionField } from "@/lib/hubspot/submit";
+import { LEAD_FIELDS } from "@/lib/leads/fields";
+import type { LeadFormField } from "@/lib/leads/fields";
 import type { ProgramSlug } from "@/data/programPages/types";
 
 export function splitFullName(fullName: string): { firstname: string; lastname: string } {
@@ -9,9 +9,8 @@ export function splitFullName(fullName: string): { firstname: string; lastname: 
   return { firstname: parts[0], lastname: parts.slice(1).join(" ") };
 }
 
-export function formatHubSpotPhone(phone: string): string {
-  // The phone_number field in HubSpot is set as a 'Number' property,
-  // so it CANNOT contain the '+' symbol, otherwise HubSpot rejects it.
+export function formatLeadPhone(phone: string): string {
+  // Digits only: the CRM normalises phone numbers from digits.
   return phone.replace(/\D/g, "");
 }
 
@@ -23,9 +22,9 @@ export function mapCourseApplicationFields(
     phone: string;
     linkedin: string;
   }
-): HubSpotSubmissionField[] {
+): LeadFormField[] {
   const { firstname, lastname } = splitFullName(form.name);
-  const formattedPhone = formatHubSpotPhone(form.phone);
+  const formattedPhone = formatLeadPhone(form.phone);
 
   let programmeTitle = "";
   if (courseSlug === "pgp") programmeTitle = "PGP in Revenue, AI & Entrepreneurship";
@@ -34,13 +33,13 @@ export function mapCourseApplicationFields(
   else if (courseSlug === "fellowship-gtm-revenue-ai") programmeTitle = "Fellowship: GTM, Revenue & AI";
 
   return [
-    { name: HUBSPOT_CONTACT_FIELDS.firstName, value: firstname },
-    { name: HUBSPOT_CONTACT_FIELDS.lastName, value: lastname },
-    { name: HUBSPOT_CONTACT_FIELDS.email, value: form.email },
-    { name: HUBSPOT_CONTACT_FIELDS.phone, value: formattedPhone },
+    { name: LEAD_FIELDS.firstName, value: firstname },
+    { name: LEAD_FIELDS.lastName, value: lastname },
+    { name: LEAD_FIELDS.email, value: form.email },
+    { name: LEAD_FIELDS.phone, value: formattedPhone },
     { name: "phone", value: formattedPhone },
-    { name: HUBSPOT_CONTACT_FIELDS.linkedin, value: form.linkedin },
-    { name: HUBSPOT_CONTACT_FIELDS.programmeOfInterest, value: programmeTitle },
+    { name: LEAD_FIELDS.linkedin, value: form.linkedin },
+    { name: LEAD_FIELDS.programmeOfInterest, value: programmeTitle },
   ];
 }
 
@@ -49,16 +48,16 @@ export function mapApplyFormFields(form: {
   email: string;
   phone: string;
   programme: string;
-}): HubSpotSubmissionField[] {
+}): LeadFormField[] {
   const { firstname, lastname } = splitFullName(form.fullName);
-  const formattedPhone = formatHubSpotPhone(form.phone);
+  const formattedPhone = formatLeadPhone(form.phone);
 
   return [
-    { name: HUBSPOT_CONTACT_FIELDS.firstName, value: firstname },
-    { name: HUBSPOT_CONTACT_FIELDS.lastName, value: lastname },
-    { name: HUBSPOT_CONTACT_FIELDS.email, value: form.email },
-    { name: HUBSPOT_CONTACT_FIELDS.phone, value: formattedPhone },
-    { name: HUBSPOT_CONTACT_FIELDS.programmeOfInterest, value: form.programme },
+    { name: LEAD_FIELDS.firstName, value: firstname },
+    { name: LEAD_FIELDS.lastName, value: lastname },
+    { name: LEAD_FIELDS.email, value: form.email },
+    { name: LEAD_FIELDS.phone, value: formattedPhone },
+    { name: LEAD_FIELDS.programmeOfInterest, value: form.programme },
   ];
 }
 
@@ -67,15 +66,15 @@ export function mapPlacementReportFields(form: {
   email: string;
   phone: string;
   editionLabel: string;
-}): HubSpotSubmissionField[] {
+}): LeadFormField[] {
   const { firstname, lastname } = splitFullName(form.fullName);
-  const formattedPhone = formatHubSpotPhone(form.phone);
+  const formattedPhone = formatLeadPhone(form.phone);
 
   return [
-    { name: HUBSPOT_CONTACT_FIELDS.firstName, value: firstname },
-    { name: HUBSPOT_CONTACT_FIELDS.lastName, value: lastname },
-    { name: HUBSPOT_CONTACT_FIELDS.email, value: form.email },
-    { name: HUBSPOT_CONTACT_FIELDS.phone, value: formattedPhone },
+    { name: LEAD_FIELDS.firstName, value: firstname },
+    { name: LEAD_FIELDS.lastName, value: lastname },
+    { name: LEAD_FIELDS.email, value: form.email },
+    { name: LEAD_FIELDS.phone, value: formattedPhone },
     {
       name: "message", // Sending to standard message text field instead of enum
       value: `Requested Placement Report: ${form.editionLabel}`,
@@ -88,15 +87,15 @@ export function mapDocumentDownloadFields(form: {
   email: string;
   phone: string;
   documentLabel: string;
-}): HubSpotSubmissionField[] {
+}): LeadFormField[] {
   const { firstname, lastname } = splitFullName(form.fullName);
-  const formattedPhone = formatHubSpotPhone(form.phone);
+  const formattedPhone = formatLeadPhone(form.phone);
 
   return [
-    { name: HUBSPOT_CONTACT_FIELDS.firstName, value: firstname },
-    { name: HUBSPOT_CONTACT_FIELDS.lastName, value: lastname },
-    { name: HUBSPOT_CONTACT_FIELDS.email, value: form.email },
-    { name: HUBSPOT_CONTACT_FIELDS.phone, value: formattedPhone },
+    { name: LEAD_FIELDS.firstName, value: firstname },
+    { name: LEAD_FIELDS.lastName, value: lastname },
+    { name: LEAD_FIELDS.email, value: form.email },
+    { name: LEAD_FIELDS.phone, value: formattedPhone },
     {
       name: "message", // Sending to standard message text field instead of enum
       value: `Requested Document: ${form.documentLabel}`,

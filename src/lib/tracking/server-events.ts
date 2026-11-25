@@ -1,13 +1,13 @@
 import { sendGa4LeadEvent } from "@/lib/tracking/ga4-measurement";
 import { sendMetaLeadEvent } from "@/lib/tracking/meta-capi";
 import { parseLeadFields } from "@/lib/tracking/parse-lead-fields";
-import type { HubSpotSubmissionField } from "@/lib/hubspot/submit";
+import type { LeadFormField } from "@/lib/leads/fields";
 import type { LeadTrackingContext } from "@/lib/tracking/types";
 import type { ProgramSlug } from "@/data/programPages/types";
 
 type TrackLeadConversionInput = {
   course: ProgramSlug;
-  fields: HubSpotSubmissionField[];
+  fields: LeadFormField[];
   tracking?: LeadTrackingContext;
   pageUri?: string;
   pageName?: string;

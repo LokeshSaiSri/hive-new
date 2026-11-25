@@ -1,16 +1,16 @@
-import { HUBSPOT_CONTACT_FIELDS } from "@/data/hubspot";
-import { splitFullName } from "@/lib/hubspot/fields";
-import type { HubSpotSubmissionField } from "@/lib/hubspot/submit";
+import { LEAD_FIELDS } from "@/lib/leads/fields";
+import { splitFullName } from "@/lib/leads/form-fields";
+import type { LeadFormField } from "@/lib/leads/fields";
 
-export function parseLeadFields(fields: HubSpotSubmissionField[]) {
+export function parseLeadFields(fields: LeadFormField[]) {
   const map = new Map(fields.map((field) => [field.name, field.value.trim()]));
 
-  const email = map.get(HUBSPOT_CONTACT_FIELDS.email);
-  const phone = map.get(HUBSPOT_CONTACT_FIELDS.phone);
-  const firstFromField = map.get(HUBSPOT_CONTACT_FIELDS.firstName);
-  const lastFromField = map.get(HUBSPOT_CONTACT_FIELDS.lastName);
-  const programme = map.get(HUBSPOT_CONTACT_FIELDS.programmeOfInterest);
-  const city = map.get(HUBSPOT_CONTACT_FIELDS.city);
+  const email = map.get(LEAD_FIELDS.email);
+  const phone = map.get(LEAD_FIELDS.phone);
+  const firstFromField = map.get(LEAD_FIELDS.firstName);
+  const lastFromField = map.get(LEAD_FIELDS.lastName);
+  const programme = map.get(LEAD_FIELDS.programmeOfInterest);
+  const city = map.get(LEAD_FIELDS.city);
 
   let firstName = firstFromField;
   let lastName = lastFromField;

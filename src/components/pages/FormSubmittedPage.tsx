@@ -3,6 +3,7 @@ import { placementReportDownloadPath } from "@/data/placementReportAccess";
 import { Nav } from "@/components/sections/Nav";
 import { Footer } from "@/components/sections/Footer";
 import { PillButton } from "@/components/ui/PillButton";
+import { CampusPicker } from "@/components/pages/CampusPicker";
 
 type FormSubmittedPageProps = {
   programme: string;
@@ -11,6 +12,8 @@ type FormSubmittedPageProps = {
   downloadHref?: string;
   downloadFileName?: string;
   admissionsHref?: string;
+  /** Signed lead token from the PGP form submit; shows the campus question when set. */
+  campusToken?: string;
 };
 
 export function FormSubmittedPage({
@@ -20,6 +23,7 @@ export function FormSubmittedPage({
   downloadHref = placementReportDownloadPath("year-2"),
   downloadFileName,
   admissionsHref = "/pgp-revenue-tech-entrepreneurship/admissions",
+  campusToken,
 }: FormSubmittedPageProps) {
   return (
     <>
@@ -42,6 +46,8 @@ export function FormSubmittedPage({
             We&apos;ve received your application for the {programme}. Our team will review it and
             get back to you soon.
           </p>
+
+          {campusToken && <CampusPicker token={campusToken} />}
 
           <div className="mt-10 flex flex-wrap items-center justify-center gap-4">
             <PillButton variant="highlight" tone="dark" href={downloadHref} download={downloadFileName}>

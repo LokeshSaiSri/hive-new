@@ -3,7 +3,6 @@ import { Outfit, Fraunces } from "next/font/google";
 import { VideoProvider } from "@/components/providers/VideoProvider";
 import { ScrollToTopOnLoad } from "@/components/providers/ScrollToTopOnLoad";
 import { SmoothScroll } from "@/components/providers/SmoothScroll";
-import { HubSpotTracking } from "@/components/providers/HubSpotTracking";
 import { GoogleAnalytics } from "@/components/providers/GoogleAnalytics";
 import { GoogleTagManager } from "@/components/providers/GoogleTagManager";
 import { MetaClickCapture } from "@/components/providers/MetaClickCapture";
@@ -62,7 +61,6 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: crmConfig }} />
         <script id="hive-track-script" src="/hive-track.js" data-crm-base={crmBase} defer />
         <MetaClickCapture />
-        <HubSpotTracking />
         <SmoothScroll>
           <VideoProvider>{children}</VideoProvider>
         </SmoothScroll>

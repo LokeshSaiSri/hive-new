@@ -2,8 +2,8 @@
 
 import { DownloadGateForm } from "@/components/forms/DownloadGateForm";
 import type { PlacementReportEdition } from "@/data/placementReports";
-import { mapPlacementReportFields } from "@/lib/hubspot/fields";
-import { getHubspotUtk, triggerFileDownload } from "@/lib/downloadFile";
+import { mapPlacementReportFields } from "@/lib/leads/form-fields";
+import { triggerFileDownload } from "@/lib/downloadFile";
 
 type PlacementReportDownloadFormProps = {
   edition: PlacementReportEdition;
@@ -47,7 +47,6 @@ export function PlacementReportDownloadForm({
             }),
             pageUri: window.location.href,
             pageName: document.title,
-            hutk: getHubspotUtk(),
             session_id: sessionId,
           }),
         });

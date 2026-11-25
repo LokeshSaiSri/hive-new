@@ -1,8 +1,8 @@
 "use client";
 
 import type { ProgramSlug } from "@/data/programPages/types";
-import { HUBSPOT_CONTACT_FIELDS } from "@/data/hubspot";
-import type { HubSpotSubmissionField } from "@/lib/hubspot/submit";
+import { LEAD_FIELDS } from "@/lib/leads/fields";
+import type { LeadFormField } from "@/lib/leads/fields";
 import {
   createLeadEventId,
   getMetaFbc,
@@ -22,12 +22,6 @@ declare global {
   }
 }
 
-function getHubspotUtk(): string | undefined {
-  if (typeof document === "undefined") return undefined;
-  const match = document.cookie.match(/(?:^|;\s*)hubspotutk=([^;]*)/);
-  return match?.[1] ? decodeURIComponent(match[1]) : undefined;
-}
-
 function getHiveSessionId(): string | undefined {
   const fromTracker = window.HiveTrack?.getSessionId();
   if (fromTracker) return fromTracker;
@@ -39,18 +33,17 @@ function getHiveSessionId(): string | undefined {
   return match?.[1] ? decodeURIComponent(match[1]) : undefined;
 }
 
-type DualWriteResponse = {
+type AdmissionsResponse = {
   ok?: boolean;
   thankYouUrl?: string;
   eventId?: string;
   error?: string;
   crm?: { ok?: boolean; error?: string };
-  hubspot?: { ok?: boolean; error?: string };
 };
 
 export async function submitLeadForm(
   course: ProgramSlug,
-  fields: HubSpotSubmissionField[],
+  fields: LeadFormField[],
 ): Promise<string> {
   const eventId = createLeadEventId();
   const lead = parseLeadFields(fields);
@@ -69,14 +62,13 @@ export async function submitLeadForm(
       course_id: null,
       cohort_id: null,
       source: `website:${course}`,
-      linkedin: fieldMap.get(HUBSPOT_CONTACT_FIELDS.linkedin) || null,
+      linkedin: fieldMap.get(LEAD_FIELDS.linkedin) || null,
       years_experience: null,
       preferred_industry: null,
       intent_score: null,
       session_id: sessionId ?? null,
       pageUri: window.location.href,
       pageName: document.title,
-      hutk: getHubspotUtk(),
       tracking: {
         eventId,
         fbc: getMetaFbc(),
@@ -86,23 +78,13 @@ export async function submitLeadForm(
     }),
   });
 
-  const data = (await response.json()) as DualWriteResponse;
+  const data = (await response.json()) as AdmissionsResponse;
 
   if (!response.ok || !data.ok) {
     if (data.crm && !data.crm.ok) {
       console.error("CRM admissions submission failed:", data.crm.error);
     }
-    if (data.hubspot && !data.hubspot.ok) {
-      console.error("HubSpot admissions submission failed:", data.hubspot.error);
-    }
     throw new Error(data.error ?? "Could not submit application. Please try again.");
-  }
-
-  if (data.crm && !data.crm.ok) {
-    console.error("CRM admissions submission failed:", data.crm.error);
-  }
-  if (data.hubspot && !data.hubspot.ok) {
-    console.error("HubSpot admissions submission failed:", data.hubspot.error);
   }
 
   pushGoogleLeadEvent({

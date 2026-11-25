@@ -2,8 +2,8 @@
 
 import { DownloadGateForm } from "@/components/forms/DownloadGateForm";
 import { getGatedDocumentFileHref, type GatedDocument } from "@/data/gatedDocuments";
-import { mapDocumentDownloadFields } from "@/lib/hubspot/fields";
-import { getHubspotUtk, triggerFileDownload } from "@/lib/downloadFile";
+import { mapDocumentDownloadFields } from "@/lib/leads/form-fields";
+import { triggerFileDownload } from "@/lib/downloadFile";
 
 type DocumentDownloadFormProps = {
   document: GatedDocument;
@@ -39,11 +39,10 @@ export function DocumentDownloadForm({ document: doc, compact = false }: Documen
             document: doc.id,
             fields: mapDocumentDownloadFields({
               ...form,
-              documentLabel: doc.hubspotLabel,
+              documentLabel: doc.requestLabel,
             }),
             pageUri: window.location.href,
             pageName: document.title,
-            hutk: getHubspotUtk(),
             session_id: sessionId,
           }),
         });

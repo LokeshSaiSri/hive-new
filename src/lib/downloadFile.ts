@@ -1,9 +1,3 @@
-export function getHubspotUtk(): string | undefined {
-  if (typeof document === "undefined") return undefined;
-  const match = document.cookie.match(/(?:^|;\s*)hubspotutk=([^;]*)/);
-  return match?.[1] ? decodeURIComponent(match[1]) : undefined;
-}
-
 export async function triggerFileDownload(url: string, filename: string) {
   const remote = /^https?:\/\//i.test(url);
   try {
