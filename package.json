@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@aws-sdk/s3-request-presigner": "^3.1093.0",
+    "@rrweb/record": "2.2.2",
     "@types/jsonwebtoken": "^9.0.10",
     "dotenv": "^17.4.2",
     "embla-carousel-autoplay": "^8.6.0",

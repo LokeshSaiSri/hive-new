@@ -462,7 +462,7 @@ export function ApplyForm({
                 </motion.span>
                 <h2 className="text-section font-bold text-white">
                   You&apos;re in,{" "}
-                  <span className="font-serif italic text-white">
+                  <span className="font-serif italic text-white" data-replay-mask>
                     {form.fullName.split(" ")[0]}.
                   </span>
                 </h2>

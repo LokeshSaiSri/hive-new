@@ -363,7 +363,8 @@ function ApplicationDossier({ form }: { form: FormState }) {
         />
       </div>
 
-      <div className="mt-4 flex items-center gap-3">
+      {/* Echoes what the visitor typed: kept out of session replays */}
+      <div className="mt-4 flex items-center gap-3" data-replay-mask>
         <motion.div
           layout
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-electric-blue to-brand-blue text-sm font-bold text-white shadow-[0_8px_20px_rgba(30,68,226,0.35)]"

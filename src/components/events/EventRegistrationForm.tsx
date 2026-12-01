@@ -302,7 +302,7 @@ export function EventRegistrationForm({ eventId, eventTitle, isPast, isFull, que
                     transition={{ delay: 0.5 }}
                     className="mt-6 text-xs text-mid-gray"
                   >
-                    Registered as <span className="font-semibold text-ink">{form.email}</span>
+                    Registered as <span className="font-semibold text-ink" data-replay-mask>{form.email}</span>
                   </motion.div>
                 </motion.div>
               ) : isPast ? (

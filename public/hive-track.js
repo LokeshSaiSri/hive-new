@@ -445,6 +445,143 @@
     }).observe(document.documentElement, { childList: true, subtree: true });
   }
 
+  // ---- Session replay ------------------------------------------------------
+  // Records each visit with rrweb (page changes, not video) so the CRM can play
+  // it back on the lead page. Everything typed into inputs is masked here, in the
+  // browser; elements with class "hive-no-replay" are left out. Chunks are gzipped
+  // and sent every few seconds, keyed by this browser's id (sessionId) and a
+  // per-visit id that rolls over after 30 idle minutes.
+  var replaySrc =
+    (script && script.getAttribute("data-replay-src")) || "/vendor/rrweb-record-2.2.2.min.js";
+  var replayEndpoint = crmBase + "/api/track/replay";
+  var replayVisitKey = "hs_replay_visit";
+  var replayIdleMs = 30 * 60 * 1000;
+  var replayFlushMs = 5000;
+  var replayBuffer = [];
+  var replayVisit = null;
+
+  function replayAllowed() {
+    if (window.HIVE_TRACK && window.HIVE_TRACK.replay === false) return false;
+    if (navigator.webdriver) return false;
+    if (!window.CompressionStream || !window.fetch || !window.sessionStorage) return false;
+    var path = window.location.pathname;
+    return !/^\/(hive-control-hub|admin)(\/|$)/.test(path);
+  }
+
+  function loadReplayVisit() {
+    var now = Date.now();
+    var visit = null;
+    try {
+      visit = JSON.parse(window.sessionStorage.getItem(replayVisitKey) || "null");
+    } catch (_error) {
+      visit = null;
+    }
+    if (!visit || !UUID_RE.test(visit.id || "") || now - (visit.last || 0) > replayIdleMs) {
+      visit = { id: window.crypto.randomUUID(), seq: 0, last: now };
+    }
+    return visit;
+  }
+
+  function saveReplayVisit() {
+    try {
+      window.sessionStorage.setItem(replayVisitKey, JSON.stringify(replayVisit));
+    } catch (_error) {
+      // Private mode: the visit still records, it just restarts on reload.
+    }
+  }
+
+  function gzipText(text) {
+    var stream = new Blob([text]).stream().pipeThrough(new window.CompressionStream("gzip"));
+    return new Response(stream).arrayBuffer();
+  }
+
+  function flushReplay(leaving) {
+    if (!replayVisit || !replayBuffer.length) return;
+    var events = replayBuffer;
+    replayBuffer = [];
+    var seq = replayVisit.seq;
+    replayVisit.seq += 1;
+    replayVisit.last = Date.now();
+    saveReplayVisit();
+
+    var params = [
+      "r=" + encodeURIComponent(replayVisit.id),
+      "v=" + encodeURIComponent(sessionId),
+      "s=" + seq,
+      "t0=" + events[0].timestamp,
+      "t1=" + events[events.length - 1].timestamp,
+      "u=" + encodeURIComponent(window.location.href.slice(0, 2000)),
+      "d=" + deviceType(),
+      "w=" + window.innerWidth,
+      "h=" + window.innerHeight,
+    ].join("&");
+    var url = replayEndpoint + "?" + params;
+
+    gzipText(JSON.stringify(events))
+      .then(function (body) {
+        // Small last chunks go out as beacons so they survive the tab closing.
+        if (leaving && navigator.sendBeacon && body.byteLength < 60000) {
+          if (navigator.sendBeacon(url, new Blob([body]))) return;
+        }
+        return fetch(url, {
+          method: "POST",
+          mode: "cors",
+          headers: { "Content-Type": "application/octet-stream" },
+          body: body,
+          keepalive: Boolean(leaving) && body.byteLength < 60000,
+        });
+      })
+      .catch(function () {
+        // Replay is best-effort; never get in the visitor's way.
+      });
+  }
+
+  function startReplay() {
+    var recorder = window.rrwebRecord;
+    if (!recorder || typeof recorder.record !== "function") return;
+    replayVisit = loadReplayVisit();
+    saveReplayVisit();
+    recorder.record({
+      emit: function (event) {
+        replayBuffer.push(event);
+        if (replayBuffer.length >= 400) flushReplay(false);
+      },
+      maskAllInputs: true,
+      // Text that echoes what the visitor typed (previews, "Registered as …").
+      maskTextSelector: "[data-replay-mask]",
+      blockClass: "hive-no-replay",
+      recordCanvas: false,
+      collectFonts: false,
+      inlineImages: false,
+      slimDOMOptions: "all",
+      sampling: { mousemove: 50, scroll: 150, input: "last" },
+    });
+    window.setInterval(function () {
+      flushReplay(false);
+    }, replayFlushMs);
+    window.addEventListener("pagehide", function () {
+      flushReplay(true);
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "hidden") flushReplay(true);
+    });
+  }
+
+  function loadReplay() {
+    if (!replayAllowed()) return;
+    var tag = document.createElement("script");
+    tag.src = replaySrc;
+    tag.async = true;
+    tag.onload = startReplay;
+    document.head.appendChild(tag);
+  }
+
+  if (window.requestIdleCallback) {
+    window.requestIdleCallback(loadReplay, { timeout: 3000 });
+  } else {
+    window.setTimeout(loadReplay, 1500);
+  }
+
   window.HiveTrack = {
     getSessionId: getSessionId,
     bindForm: bindForm,
